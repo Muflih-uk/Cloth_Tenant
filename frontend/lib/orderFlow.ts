@@ -15,7 +15,7 @@ export function getOrderAfterPlacePath(
 ): string {
   return mode === "admin"
     ? `/admin/order/status/${orderId}`
-    : "/agent/order/orderform";
+    : `/agent/order/orderform/${orderId}`;
 }
 
 /**

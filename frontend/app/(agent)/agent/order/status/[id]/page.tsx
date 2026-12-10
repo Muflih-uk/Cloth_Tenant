@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { getOrderAfterPlacePath } from "@/lib/orderFlow";
 import { orderApi } from "@/lib/api/order";
 import { OrderResponse } from "@/types/order";
 import OrderDetailHeader from "@/components/pages/agent/order/OrderDetailHeader";
@@ -63,8 +64,7 @@ export default function Page() {
   }, [fetchData]);
 
   const handleViewInvoice = () => {
-    localStorage.setItem("orderKey", id);
-    router.push("/agent/order/orderform");
+    router.push(getOrderAfterPlacePath("agent", Number(id)));
   };
 
   const handleDeleteOrder = async () => {
@@ -119,7 +119,7 @@ export default function Page() {
       <OrderDetailHeader
         orderId={id}
         backHref="/agent"
-        onViewInvoice={handleViewInvoice}
+        onViewInvoice={data && data.status !== "DRAFT" ? handleViewInvoice : undefined}
       />
 
       <main className="mx-auto max-w-4xl space-y-4 px-4 pt-4 lg:max-w-7xl lg:px-6">

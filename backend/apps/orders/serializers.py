@@ -311,6 +311,12 @@ def order_totals_payload(order):
     }
 
 
+class PlaceOrderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = ("expected_delivery_date", "preferred_transport", "notes")
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     customer = serializers.PrimaryKeyRelatedField(
@@ -371,6 +377,13 @@ class OrderSerializer(serializers.ModelSerializer):
             "edit_snapshot",
             "editing_started_at",
         )
+
+    def update(self, instance, validated_data):
+        # A metadata update must only write the fields supplied by this request.
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=list(validated_data))
+        return instance
 
     def get_totals(self, obj):
         return order_totals_payload(obj)

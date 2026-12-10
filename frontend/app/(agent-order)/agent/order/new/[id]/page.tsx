@@ -16,7 +16,7 @@ import {
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { orderApi } from "@/lib/api/order";
-import { OrderResponse, PlaceOrderResponse, PlaceOrderShortfall } from "@/types/order";
+import { OrderResponse, PlaceOrderResponse } from "@/types/order";
 import { formatMeters, toMeters } from "@/types/item";
 import { PageLoading } from "@/components/ui/Loading";
 import Button from "@/components/ui/app/Button";
@@ -45,9 +45,7 @@ export default function OrderDetailsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   // Placing an order records demand; it never fails for want of cloth. Oversubscribed
   // lines come back as a report, and packing decides who gets what.
-  const [showShortfallModal, setShowShortfallModal] = useState(false);
-  const [shortfallLines, setShortfallLines] = useState<PlaceOrderShortfall[]>([]);
-  const [shortfallNotice, setShortfallNotice] = useState<string | null>(null);
+  const [shortfall, setShortfall] = useState<PlaceOrderResponse | null>(null);
   const [showMergeWarning, setShowMergeWarning] = useState(false);
   const [showPriceDialog, setShowPriceDialog] = useState(false);
   const [savingTotal, setSavingTotal] = useState(false);
@@ -69,6 +67,9 @@ export default function OrderDetailsPage() {
   });
 
   const isReady = useRef(false);
+  const submitting = useRef(false);
+  const pendingSave = useRef<Promise<void>>(Promise.resolve());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // The order this screen is working on, already validated against the customer
   // in the route. Everything below addresses the order through this rather than
@@ -76,21 +77,23 @@ export default function OrderDetailsPage() {
   const activeOrderId = orders?.id ?? null;
 
   useEffect(() => {
-    if (!isReady.current) return; // skip until data is loaded
-    if (activeOrderId === null) return;
+    if (!isReady.current || activeOrderId === null) return;
+    if (placingOrder || orders?.status !== "DRAFT") return;
 
-    const timer = setTimeout(() => {
-      orderApi
-        .update(activeOrderId, {
+    saveTimer.current = setTimeout(() => {
+      pendingSave.current = pendingSave.current.then(async () => {
+        await orderApi.update(activeOrderId, {
+          // The server rejects a late autosave once this draft has been placed.
+          status: "DRAFT",
           expected_delivery_date: expectedDeliveryDate || null,
           preferred_transport: preferredTransportID || null,
           notes: notes || null,
-        })
-        .catch(console.error);
+        });
+      }).catch(console.error);
     }, 600);
 
-    return () => clearTimeout(timer);
-  }, [expectedDeliveryDate, preferredTransportID, notes, activeOrderId]);
+    return () => clearTimeout(saveTimer.current);
+  }, [expectedDeliveryDate, preferredTransportID, notes, activeOrderId, orders?.status, placingOrder]);
 
   interface MergeGroup {
     fabric_name: string;
@@ -176,85 +179,53 @@ export default function OrderDetailsPage() {
     }
   };
 
-  const handlePlaceOrder = async () => {
-    if (activeOrderId === null) return;
-    if (duplicateGroups.length > 0) {
+  const handlePlaceOrder = async (mergeConfirmed = false) => {
+    if (activeOrderId === null || submitting.current) return;
+    if (duplicateGroups.length && !mergeConfirmed) {
       setShowMergeWarning(true);
       return;
     }
+    submitting.current = true;
+    setShowMergeWarning(false);
     setPlacingOrder(true);
+    clearTimeout(saveTimer.current);
+    let merged = false;
     try {
+      await pendingSave.current;
+      for (const group of duplicateGroups) {
+        await orderApi.mergeItems(activeOrderId, {
+          keep_item_id: group.items[0].id,
+          drop_item_ids: group.items.slice(1).map((item) => item.id),
+        });
+        merged = true;
+      }
       const result = await orderApi.placeOrder(activeOrderId, {
         expected_delivery_date: expectedDeliveryDate || null,
         preferred_transport: preferredTransportID || null,
         notes: notes || null,
       });
-      // The order is placed either way. Oversubscription is a packing decision,
-      // so say so plainly and send the agent to the order.
-      if (result.shortfall_lines?.length) {
-        setShortfallLines(result.shortfall_lines);
-        setShortfallNotice(result.notice);
-        setShowShortfallModal(true);
-        return;
+      if (result.shortfall_lines.length) {
+        setShortfall(result);
+      } else {
+        toastSuccess("Order placed successfully!");
+        router.push(afterPlacePath(result.order_id));
       }
-      toastSuccess("Order placed successfully!");
-      router.push(afterPlacePath(activeOrderId));
     } catch (error) {
-      const axiosError = error as AxiosError<{ error?: string; detail?: string }>;
-      toastError(
-        axiosError.response?.data?.error ||
-          axiosError.response?.data?.detail ||
-          "Failed to place order",
-      );
-    } finally {
-      setPlacingOrder(false);
+      toastError("Failed to place order", error);
+      try {
+        if (merged) setOrders(await orderApi.getOne(activeOrderId));
+      } catch (refreshError) {
+        toastError("Could not refresh merged items", refreshError);
+        setReloadKey((key) => key + 1);
+      } finally {
+        submitting.current = false;
+        setPlacingOrder(false);
+      }
     }
   };
 
-  const handleProceedWithPlaceOrder = async () => {
-    setShowMergeWarning(false);
-    if (activeOrderId === null) return;
-    setPlacingOrder(true);
-    try {
-      // Fold each duplicate set into one line. The server sums the metres in
-      // Decimal and does the whole group in a single transaction -- summing in
-      // JS gives values like 0.30000000000000004 that the serializer rejects,
-      // and a failure halfway through a per-line loop leaves the order billing
-      // for metres twice.
-      for (const group of duplicateGroups) {
-        await orderApi.mergeItems(activeOrderId, {
-          keep_item_id: group.items[0].id,
-          drop_item_ids: group.items.slice(1).map((i) => i.id),
-        });
-      }
-      const res = await orderApi.getOne(activeOrderId);
-      setOrders(res);
-      const result: PlaceOrderResponse = await orderApi.placeOrder(
-        activeOrderId,
-        {
-          expected_delivery_date: expectedDeliveryDate || null,
-          preferred_transport: preferredTransportID || null,
-          notes: notes || null,
-        },
-      );
-      if (result.shortfall_lines?.length) {
-        setShortfallLines(result.shortfall_lines);
-        setShortfallNotice(result.notice);
-        setShowShortfallModal(true);
-        return;
-      }
-      toastSuccess("Order placed successfully!");
-      router.push(afterPlacePath(activeOrderId));
-    } catch (error) {
-      const axiosError = error as AxiosError<{ error?: string; detail?: string }>;
-      toastError(
-        axiosError.response?.data?.error ||
-          axiosError.response?.data?.detail ||
-          "Failed to place order",
-      );
-    } finally {
-      setPlacingOrder(false);
-    }
+  const viewPlacedOrder = () => {
+    if (shortfall) router.push(afterPlacePath(shortfall.order_id));
   };
 
   useEffect(() => {
@@ -494,7 +465,7 @@ export default function OrderDetailsPage() {
             )}
           </div>
 
-          <div className="space-y-4 border-t border-app-line/70 p-4">
+          <fieldset disabled={placingOrder} className="space-y-4 border-t border-app-line/70 p-4">
             <h3 className="text-sm font-bold text-app-ink">Delivery Options</h3>
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div>
@@ -558,7 +529,7 @@ export default function OrderDetailsPage() {
                 className="app-focus w-full resize-none rounded-control border border-app-line bg-app-card px-3 py-3 text-base font-medium text-app-ink outline-none transition-colors placeholder:text-app-subtle focus:border-brand-navy sm:text-sm"
               />
             </div>
-          </div>
+          </fieldset>
         </div>
 
         {/* Items Section */}
@@ -619,7 +590,7 @@ export default function OrderDetailsPage() {
             totalMetres={totalMetres}
             totalLines={orders.items.length}
             totalPrice={totalMoney}
-            onPlaceOrder={handlePlaceOrder}
+            onPlaceOrder={() => handlePlaceOrder()}
             isLoading={placingOrder}
             buttonText="Place Order"
             computedTotal={computedTotal}
@@ -645,7 +616,7 @@ export default function OrderDetailsPage() {
       )}
 
       {/* Shortfall report -- the order is placed, packing decides the split */}
-      {showShortfallModal && (
+      {shortfall && (
         <Modal
           icon={
             <AlertTriangle
@@ -656,30 +627,21 @@ export default function OrderDetailsPage() {
           iconBg="bg-status-pending/15"
           title="Order placed"
           description={
-            shortfallNotice ??
+            shortfall.notice ??
             "Some of this order asks for more cloth than we hold. Packing will allocate what is available."
           }
-          onClose={() => {
-            setShowShortfallModal(false);
-            if (activeOrderId !== null) router.push(afterPlacePath(activeOrderId));
-          }}
+          onClose={viewPlacedOrder}
           actions={
             <>
               <ModalButton
                 variant="ghost"
-                onClick={() => {
-                  setShowShortfallModal(false);
-                  if (activeOrderId !== null) router.push(afterPlacePath(activeOrderId));
-                }}
+                onClick={viewPlacedOrder}
               >
                 View order
               </ModalButton>
               <ModalButton
                 variant="primary"
-                onClick={() => {
-                  setShowShortfallModal(false);
-                  if (activeOrderId !== null) router.push(afterPlacePath(activeOrderId));
-                }}
+                onClick={viewPlacedOrder}
               >
                 Got it
               </ModalButton>
@@ -687,7 +649,7 @@ export default function OrderDetailsPage() {
           }
         >
           <div className="space-y-2">
-            {shortfallLines.map((line) => (
+            {shortfall.shortfall_lines.map((line) => (
               <div
                 key={line.order_item_id}
                 className="rounded-control border border-status-pending/20 bg-status-pending/10 p-3"
@@ -755,7 +717,7 @@ export default function OrderDetailsPage() {
               </ModalButton>
               <ModalButton
                 variant="primary"
-                onClick={handleProceedWithPlaceOrder}
+                onClick={() => handlePlaceOrder(true)}
                 disabled={placingOrder}
               >
                 {placingOrder ? "Merging…" : "Proceed"}

@@ -6,6 +6,7 @@ confirmed, and comes back when that round is cancelled or an undispatched order
 is deleted. So "2400 m on hand, two 1400 m orders" is a legal, expected state.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
 import threading
@@ -46,7 +47,7 @@ def get_auth_header(user):
     return {"HTTP_AUTHORIZATION": f"Bearer {refresh.access_token}"}
 
 
-class OrderTestBase(TestCase):
+class OrderFixtures:
     def setUp(self):
         self.client = APIClient()
         self.admin = User.objects.create_user(
@@ -112,6 +113,10 @@ class OrderTestBase(TestCase):
     def place(self, order, user=None):
         self.auth(user)
         return self.client.post(f"/api/orders/{order.pk}/place-order/", {}, format="json")
+
+
+class OrderTestBase(OrderFixtures, TestCase):
+    pass
 
 
 class DraftAndPlacementTests(OrderTestBase):
@@ -220,6 +225,22 @@ class DraftAndPlacementTests(OrderTestBase):
         resp = self.place(order)
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_placement_can_clear_autosaved_delivery_fields(self):
+        order = self.make_draft()
+        self.add_line(order, 5)
+        self.auth()
+        transport = Transport.objects.create(name="Local transport")
+        url = f"/api/orders/{order.pk}/"
+        fields = {"notes": "Call first", "preferred_transport": transport.pk,
+                  "expected_delivery_date": "2027-01-23"}
+        self.assertEqual(self.client.patch(url, fields, format="json").status_code, 200)
+        response = self.client.post(url + "place-order/", dict.fromkeys(fields), format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        order.refresh_from_db()
+        self.assertEqual(order.status, "PENDING")
+        for field in fields:
+            self.assertIsNone(getattr(order, field))
+
     def test_cannot_place_someone_elses_draft(self):
         order = self.make_draft()
         self.add_line(order, 100)
@@ -241,6 +262,52 @@ class DraftAndPlacementTests(OrderTestBase):
         order.refresh_from_db()
         self.assertEqual(order.computed_total, Decimal("12600.00"))
         self.assertEqual(order.effective_total, Decimal("12600.00"))
+
+
+class PlacementConcurrencyTests(OrderFixtures, TransactionTestCase):
+    def test_autosave_and_second_submit_during_placement(self):
+        order = self.make_draft()
+        self.add_line(order, 5)
+        url = f"/api/orders/{order.pk}/"
+        self.auth()
+
+        def competing_request(method, path, payload, writing):
+            client = APIClient()
+            client.force_authenticate(self.agent_user)
+
+            def observe_write(execute, sql, params, many, context):
+                if "FOR UPDATE" in sql or sql.startswith("UPDATE"):
+                    writing.set()
+                return execute(sql, params, many, context)
+
+            try:
+                with connections["default"].execute_wrapper(observe_write):
+                    return getattr(client, method)(path, payload, format="json").status_code
+            finally:
+                connections.close_all()
+
+        patch_started = threading.Event()
+        place_started = threading.Event()
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            # Hold the successful placement open until both other requests have
+            # reached a row lock or attempted a write on their own connections.
+            with transaction.atomic():
+                response = self.client.post(url + "place-order/", {"notes": "Final"}, format="json")
+                self.assertEqual(response.status_code, 200, response.data)
+                autosave = workers.submit(competing_request, "patch", url,
+                                          {"notes": "Earlier", "status": "DRAFT"}, patch_started)
+                retry = workers.submit(competing_request, "post", url + "place-order/",
+                                       {}, place_started)
+                self.assertTrue(patch_started.wait(10))
+                self.assertTrue(place_started.wait(10))
+            self.assertEqual(autosave.result(), 409)
+            self.assertEqual(retry.result(), 400)
+
+        order.refresh_from_db()
+        self.assertEqual((order.status, order.notes), ("PENDING", "Final"))
+        self.auth(self.admin)
+        pending = self.client.get("/api/orders/", {"status": "PENDING"})
+        self.assertIn(order.pk, [row["id"] for row in pending.data["results"]])
 
 
 class PricingOverrideTests(OrderTestBase):
@@ -410,6 +477,16 @@ class InvoiceTests(OrderTestBase):
     def invoice(self, user=None):
         self.auth(user)
         return self.client.get(f"/api/orders/{self.order.pk}/invoice/")
+
+    def test_invoice_rejects_draft_until_placed(self):
+        draft = self.make_draft()
+        self.add_line(draft, 10)
+        url = f"/api/orders/{draft.pk}/invoice/"
+        for user, expected in ((self.agent_user, 409), (self.admin, 409), (self.other_agent_user, 403)):
+            self.auth(user)
+            self.assertEqual(self.client.get(url).status_code, expected)
+        self.assertEqual(self.place(draft).status_code, 200)
+        self.assertEqual(self.client.get(url).data["id"], draft.pk)
 
     def test_invoice_exposes_the_total_the_frontend_reads(self):
         # The invoice used to send totals.total_price while both invoice

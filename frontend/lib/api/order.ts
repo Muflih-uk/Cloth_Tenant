@@ -198,7 +198,10 @@ export const orderApi = {
   mergeItems(orderId: number, data: MergeOrderItemsRequest): Promise<void> {
     return api
       .post(`/api/orders/${orderId}/merge-items/`, data)
-      .then((r) => r.data);
+      .then((r) => {
+        invalidateCached("orders");
+        return r.data;
+      });
   },
 
   invoiceOrder(id: number): Promise<InvoiceResponse> {
@@ -220,7 +223,10 @@ export const orderApi = {
   ): Promise<PlaceOrderResponse> {
     return api
       .post<PlaceOrderResponse>(`/api/orders/${id}/place-order/`, data)
-      .then((r) => r.data);
+      .then((r) => {
+        invalidateCached("orders");
+        return r.data;
+      });
   },
 
   /**

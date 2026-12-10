@@ -55,6 +55,7 @@ from apps.orders.serializers import (
     InvoiceSerializer,
     OrderItemSerializer,
     OrderSerializer,
+    PlaceOrderSerializer,
 )
 
 User = get_user_model()
@@ -230,11 +231,12 @@ class PlaceOrderView(APIView):
 
     @extend_schema(
         summary="Place a DRAFT order (records its demand)",
-        request=None,
+        request=PlaceOrderSerializer,
         responses={200: None, 400: None, 403: None},
     )
+    @transaction.atomic
     def post(self, request, order_id):
-        order = get_object_or_404(Order, id=order_id)
+        order = get_object_or_404(Order.objects.select_for_update(), id=order_id)
 
         if order.status != "DRAFT":
             return Response(
@@ -254,56 +256,45 @@ class PlaceOrderView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        expected_delivery_date = request.data.get("expected_delivery_date")
-        preferred_transport = request.data.get("preferred_transport")
-        notes = request.data.get("notes")
+        details = PlaceOrderSerializer(data=request.data, partial=True)
+        details.is_valid(raise_exception=True)
+        for field, value in details.validated_data.items():
+            setattr(order, field, value)
+        order.status = "PENDING"
+        order.save(update_fields=["status", *details.validated_data])
+        recompute_order_total(order)
 
-        with transaction.atomic():
-            order.status = "PENDING"
-            if expected_delivery_date:
-                order.expected_delivery_date = expected_delivery_date
-            if preferred_transport:
-                from transports.models import Transport
+        # Placing an order records demand; it does not move cloth. Demand may
+        # exceed supply -- that is exactly the situation packing arbitrates --
+        # so an oversubscribed variant is reported, not rejected.
+        # This must run *after* the status flip: the report only counts open
+        # orders, and a DRAFT order is not one, so calling it earlier would
+        # never see the order being placed.
+        short = backorder_report(order)
 
-                transport = Transport.objects.filter(id=preferred_transport).first()
-                if transport:
-                    order.preferred_transport = transport
-            if notes:
-                order.notes = notes
-            order.save()
-            recompute_order_total(order)
+        customer_name = order.customer.name if order.customer else ""
+        order_detail = f"{customer_name} Â· {order.effective_total:,.2f}"
+        _notify_admins("New Order", order_detail, order_id=order.id)
 
-            # Placing an order records demand; it does not move cloth. Demand may
-            # exceed supply -- that is exactly the situation packing arbitrates --
-            # so an oversubscribed variant is reported, not rejected.
-            # This must run *after* the status flip: the report only counts open
-            # orders, and a DRAFT order is not one, so calling it earlier would
-            # never see the order being placed.
-            short = backorder_report(order)
-
-            customer_name = order.customer.name if order.customer else ""
-            order_detail = f"{customer_name} Â· {order.effective_total:,.2f}"
-            _notify_admins("New Order", order_detail, order_id=order.id)
-
-            if short:
-                agent_user_id = order.agent.user_id if order.agent else None
-                if agent_user_id:
-                    transaction.on_commit(
-                        partial(
-                            notify_user_safely,
-                            agent_user_id,
-                            "Stock Short",
-                            f"{len(short)} fabric(s) in your order exceed the "
-                            "cloth on hand. Packing will allocate what is available.",
-                        ),
-                        robust=True,
-                    )
-                _notify_admins(
-                    "Demand Exceeds Stock",
-                    f"Order #{order.id} asks for more than we hold on "
-                    f"{len(short)} fabric line(s)",
-                    order_id=order.id,
+        if short:
+            agent_user_id = order.agent.user_id if order.agent else None
+            if agent_user_id:
+                transaction.on_commit(
+                    partial(
+                        notify_user_safely,
+                        agent_user_id,
+                        "Stock Short",
+                        f"{len(short)} fabric(s) in your order exceed the "
+                        "cloth on hand. Packing will allocate what is available.",
+                    ),
+                    robust=True,
                 )
+            _notify_admins(
+                "Demand Exceeds Stock",
+                f"Order #{order.id} asks for more than we hold on "
+                f"{len(short)} fabric line(s)",
+                order_id=order.id,
+            )
 
         return Response(
             {
@@ -550,6 +541,9 @@ class OrderViewSet(ModelViewSet):
             "items__allocations",
         ).order_by("-created_at")
 
+        if self.action in ("update", "partial_update"):
+            qs = qs.select_for_update(of=("self",))
+
         if self.action == "list":
             archive_cutoff = timezone.now() - timedelta(days=30)
             qs = qs.exclude(
@@ -633,9 +627,16 @@ class OrderViewSet(ModelViewSet):
 
         serializer.save(agent=user.agent, created_by=user)
 
+    @transaction.atomic
     def update(self, request, *args, **kwargs):
         order = self.get_object()
         new_status = request.data.get("status")
+
+        if new_status == "DRAFT" and order.status != "DRAFT":
+            return Response(
+                {"error": "This order has already been placed."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         if new_status in ("DISPATCHED", "PARTIALLY_DISPATCHED"):
             return Response(
@@ -661,7 +662,13 @@ class OrderViewSet(ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        return super().update(request, *args, **kwargs)
+        serializer = self.get_serializer(
+            order, data=request.data, partial=kwargs.get("partial", False)
+        )
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        order._prefetched_objects_cache = {}
+        return Response(serializer.data)
 
     def destroy(self, request, pk=None):
         pin_error = check_admin_pin(request, action="delete this order")
@@ -1175,7 +1182,7 @@ class InvoiceView(APIView):
 
     @extend_schema(
         summary="Get the invoice for an order",
-        responses={200: InvoiceSerializer, 403: None, 404: None},
+        responses={200: InvoiceSerializer, 403: None, 404: None, 409: None},
     )
     def get(self, request, order_id):
         order = get_object_or_404(
@@ -1187,6 +1194,12 @@ class InvoiceView(APIView):
         # admin may read any, an agent only their own.
         if not _may_read_order(request.user, order):
             return Response({"error": "Unauthorized"}, status=403)
+
+        if order.status == "DRAFT":
+            return Response(
+                {"error": "Place the order before generating its invoice."},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         return Response(InvoiceSerializer(order, context={"request": request}).data)
 

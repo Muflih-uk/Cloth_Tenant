@@ -24,7 +24,7 @@ describe("getOrderBasePath", () => {
 describe("getOrderAfterPlacePath", () => {
   it("sends agents to the order form after placing", () => {
     expect(getOrderAfterPlacePath("agent", 42)).toBe(
-      "/agent/order/orderform",
+      "/agent/order/orderform/42",
     );
   });
 
