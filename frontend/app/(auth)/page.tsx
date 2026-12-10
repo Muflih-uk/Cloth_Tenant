@@ -178,7 +178,7 @@ export default function Login() {
           <div className="flex justify-end -mt-2">
             <Link
               href="/forgot-password"
-              className="text-xs text-[var(--color-primary)] hover:opacity-70 transition-opacity"
+              className="text-xs text-black hover:opacity-70 transition-opacity"
             >
               Forgot password?
             </Link>

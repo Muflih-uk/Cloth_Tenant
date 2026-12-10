@@ -8,7 +8,6 @@ interface ListRowProps {
   title: ReactNode;
   subtitle?: ReactNode;
   meta?: ReactNode;
-  leading?: ReactNode;
   trailing?: ReactNode;
   href?: string;
   onClick?: () => void;
@@ -21,7 +20,6 @@ export default function ListRow({
   title,
   subtitle,
   meta,
-  leading,
   trailing,
   href,
   onClick,
@@ -59,7 +57,6 @@ export default function ListRow({
       )}
 
       <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 items-center gap-3">
-        {leading && <div className="shrink-0">{leading}</div>}
 
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold leading-tight text-app-ink">

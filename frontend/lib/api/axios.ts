@@ -5,7 +5,7 @@ import Cookies from "js-cookie";
 //   process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://stock-flow-tnwn.onrender.com";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://backendtest.xlapparals.in";
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

@@ -370,7 +370,7 @@ export default function ItemAssignment({
                 onClick={() => setActiveTab("Recent")}
                 className={`flex-1 rounded-md py-2 font-bold text-xs transition-all ${
                   activeTab === "Recent"
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-black text-white shadow-sm"
                     : "text-gray-500 hover:text-gray-700"
                 }`}
               >
@@ -380,7 +380,7 @@ export default function ItemAssignment({
                 onClick={() => setActiveTab("Assigned")}
                 className={`flex-1 rounded-md py-2 font-bold text-xs transition-all ${
                   activeTab === "Assigned"
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-black text-white shadow-sm"
                     : "text-gray-500 hover:text-gray-700"
                 }`}
               >

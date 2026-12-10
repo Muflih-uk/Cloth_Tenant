@@ -23,8 +23,8 @@ export default function ProductImage({ image, alt }: ProductImageProps) {
           />
         </div>
       )}
-      <div className="absolute top-4 right-4 rounded-control border border-app-line/50 bg-app-card/90 px-3 py-2 shadow-sm backdrop-blur-md">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-brand-navy">
+      <div className="absolute top-4 right-4 rounded-control border border-app-line/50 bg-white px-3 py-2 shadow-sm backdrop-blur-md">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-black">
           Live Preview
         </span>
       </div>

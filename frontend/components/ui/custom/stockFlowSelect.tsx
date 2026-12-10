@@ -37,7 +37,7 @@ export default function StockFlowSelect({
       <SelectContent>
         <SelectGroup>
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem className="bg-white text-black" key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
           ))}

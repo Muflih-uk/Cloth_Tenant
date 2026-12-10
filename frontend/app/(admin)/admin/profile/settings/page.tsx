@@ -107,7 +107,7 @@ export default function ProfileSettingsPage() {
             </div>
             <ChevronRight
               size={16}
-              className="text-gray-300 group-hover:text-primary transition-colors shrink-0"
+              className="text-gray-300 group-hover:text-black transition-colors shrink-0"
             />
           </button>
         ))}

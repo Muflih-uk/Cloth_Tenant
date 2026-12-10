@@ -10,7 +10,6 @@ import { PaginatedResponse } from "@/types/global";
 import Button from "@/components/ui/app/Button";
 import ListRow from "@/components/ui/app/ListRow";
 import SearchInput from "@/components/ui/app/SearchInput";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import EmptyState from "@/components/ui/EmptyState";
 import Pagination from "@/components/ui/Pagination";
 import { SkeletonRow } from "@/components/ui/app/Skeleton";
@@ -128,15 +127,13 @@ const CustomerList: React.FC = () => {
             <ListRow
               key={customer.id}
               href={`/admin/users/customers/${customer.id}/`}
-              leading={<StockflowAvatar user={customer} />}
               title={formatDisplayName(customer.name)}
               subtitle={customer.address || "No address provided"}
               meta={
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-app-muted">
                   <span className="rounded-full bg-app-soft px-2 py-0.5">
-                    {customer.agent_name || "Admin"}
+                    Agent: {customer.agent_name || "Admin"}
                   </span>
-                  <span>Agent</span>
                 </span>
               }
             />
@@ -239,15 +236,13 @@ const CustomerList: React.FC = () => {
               <ListRow
                 key={item.id}
                 href={`/admin/users/customers/${item.id}/`}
-                leading={<StockflowAvatar user={item} />}
                 title={formatDisplayName(item.name)}
                 subtitle={item.address || "No address provided"}
                 meta={
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-app-muted">
-                    <span className="rounded-full bg-app-soft px-2 py-0.5">
-                      {item.agent_name || "Admin"}
+                  <span className="inline-flex items-center text-[10px] font-medium text-app-muted">
+                    <span className="rounded-full bg-app-soft py-0.5">
+                      Agent: {item.agent_name || "Admin"}
                     </span>
-                    <span>Agent</span>
                   </span>
                 }
               />

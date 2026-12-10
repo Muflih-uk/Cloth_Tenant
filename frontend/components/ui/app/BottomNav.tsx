@@ -55,7 +55,7 @@ export default function BottomNav({
               className={cn(
                 "app-focus flex h-12 min-h-12 flex-1 flex-col items-center justify-center rounded-control transition-colors active:scale-95 disabled:cursor-not-allowed",
                 highlighted
-                  ? "bg-brand-navy text-white shadow-card"
+                  ? "bg-black text-white shadow-card rounded-lg"
                   : "text-app-muted hover:bg-app-soft hover:text-app-ink",
                 isLoading && "opacity-75",
               )}

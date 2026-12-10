@@ -8,7 +8,6 @@ import { CustomerAllResponse } from "@/types/customer";
 import { customerApi } from "@/lib/api/customer";
 import { PaginatedResponse } from "@/types/global";
 import { PageLoading } from "@/components/ui/Loading";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import StockFlowButton from "@/components/ui/custom/stockFlowButton";
 import Pagination from "@/components/ui/Pagination";
 import { useRealtimeRefresh } from "@/hooks/useRealtime";
@@ -155,7 +154,6 @@ export default function AgentCustomersPage() {
                 onClick={() => router.push(`/agent/customers/${item.id}`)}
                 className="flex items-center gap-3 bg-white border border-gray-100 p-3 sm:gap-4 sm:p-4 hover:border-primary/30 hover:shadow-md transition-all rounded-2xl group active:scale-[0.98]"
               >
-                <StockflowAvatar user={item} />
 
                 <div className="flex-1 min-w-0">
                   <h6 className="font-bold text-gray-900 text-sm">

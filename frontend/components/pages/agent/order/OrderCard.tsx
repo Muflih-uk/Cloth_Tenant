@@ -5,7 +5,6 @@ import { formatMeters, toMeters } from "@/types/item";
 import { OrderAllResponse } from "@/types/order";
 
 import StatusBadge from "@/components/ui/custom/StatusBadge";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 
 interface OrderCardProps {
   order: OrderAllResponse[number];
@@ -47,7 +46,6 @@ export default function OrderCard({ order, onClick }: OrderCardProps) {
       )}
 
       <div className="flex items-start gap-3">
-        <StockflowAvatar user={order.customer_details} />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">

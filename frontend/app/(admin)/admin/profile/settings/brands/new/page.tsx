@@ -278,7 +278,7 @@ export default function NewBrandPage() {
                             onChange={(e) =>
                                 handleChange("address_line2", e.target.value)
                             }
-                            className="bg-white border-gray-100 rounded-xl focus:border-primary"
+                            className="bg-white border-gray-100 rounded-xl focus:border-black"
                         />
                     </Field>
 
@@ -292,7 +292,7 @@ export default function NewBrandPage() {
                             onChange={(e) =>
                                 handleChange("gst", e.target.value)
                             }
-                            className="bg-white border-gray-100 rounded-xl h-12 focus:border-primary"
+                            className="bg-white border-gray-100 rounded-xl h-12 focus:border-black"
                         />
                     </Field>
 
@@ -344,7 +344,7 @@ export default function NewBrandPage() {
                     text={isSubmitting ? "Creating..." : "Create Brand"}
                     onClick={handleSubmit}
                     disabled={isSubmitting}
-                    className="flex-2 h-14 rounded-2xl bg-primary shadow-lg shadow-primary/20 font-bold text-white active:scale-95 transition-all text-sm"
+                    className="flex-2 h-14 rounded-2xl bg-black shadow-lg shadow-black/20 font-bold text-white active:scale-95 transition-all text-sm"
                 />
             </div>
 

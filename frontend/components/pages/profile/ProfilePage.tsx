@@ -1,6 +1,5 @@
 "use client";
 import { PageLoading } from "@/components/ui/Loading";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import ProfileEditDialog from "@/components/pages/profile/ProfileEditDialog";
 import { useAuth } from "@/context/AuthContext";
 import { agentApi } from "@/lib/api/agents";
@@ -135,7 +134,6 @@ export default function ProfilePage() {
         <div className="max-w-lg mx-auto lg:max-w-7xl">
           <div className="flex w-full items-center gap-3 min-w-0 py-4">
             <div className="relative shrink-0">
-              <StockflowAvatar user={avatarUser} size="lg" />
               {/* The pencil sits on the avatar itself: this is the one place an
                   admin edits their own details and sets the company logo. */}
               {canEditProfile && (
@@ -144,9 +142,9 @@ export default function ProfilePage() {
                   onClick={() => setEditOpen(true)}
                   aria-label="Edit profile"
                   title="Edit profile"
-                  className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-primary text-white shadow-md transition-transform active:scale-95"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-black text-white shadow-md transition-transform active:scale-95"
                 >
-                  <Pencil size={12} aria-hidden="true" />
+                  <Pencil size={16} aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -154,8 +152,8 @@ export default function ProfilePage() {
               <h1 className="text-xl font-black text-gray-900 truncate">
                 {displayName}
               </h1>
-              <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-primary bg-primary/8 px-2 py-0.5 rounded-full shrink-0">
-                <ShieldCheck size={10} />
+              <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-black bg-black/8 px-2 py-0.5 rounded-full shrink-0">
+                <ShieldCheck size={10} className="text-black" />
                 {profile?.role || "User"}
               </span>
             </div>

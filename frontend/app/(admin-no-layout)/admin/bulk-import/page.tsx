@@ -171,7 +171,7 @@ const EditableCell: React.FC<{
       ${
         hasError
           ? "border-rose-300 bg-rose-50 focus:border-rose-400"
-          : "border-gray-100 focus:border-primary/40 focus:bg-gray-50 hover:border-gray-200"
+          : "border-gray-100 focus:border-black/40 focus:bg-gray-50 hover:border-gray-200"
       }`}
   />
 );
@@ -268,7 +268,7 @@ const ResultModal: React.FC<{
         )}
         <button
           onClick={onDone}
-          className="text-sm font-black text-white bg-primary rounded-2xl px-5 py-2.5 hover:opacity-90 transition-all shadow-md"
+          className="text-sm font-black text-white bg-black rounded-2xl px-5 py-2.5 hover:opacity-90 transition-all shadow-md"
         >
           Done
         </button>

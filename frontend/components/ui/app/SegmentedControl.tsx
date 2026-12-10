@@ -49,7 +49,7 @@ export default function SegmentedControl<T extends string = string>({
             className={cn(
               "app-focus flex h-11 min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold transition-colors",
               selected
-                ? "bg-brand-navy text-white shadow-card"
+                ? " text-white shadow-card bg-black rounded-full"
                 : "text-app-muted hover:bg-app-card hover:text-app-ink",
             )}
           >

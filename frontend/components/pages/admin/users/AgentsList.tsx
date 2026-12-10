@@ -8,7 +8,6 @@ import Button from "@/components/ui/app/Button";
 import ListRow from "@/components/ui/app/ListRow";
 import SearchInput from "@/components/ui/app/SearchInput";
 import { SkeletonRow } from "@/components/ui/app/Skeleton";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { agentApi } from "@/lib/api/agents";
@@ -152,7 +151,6 @@ const AgentsList: React.FC = () => {
               <ListRow
                 key={item.id}
                 href={`/admin/users/agents/${item.id}/`}
-                leading={<StockflowAvatar user={item.user} tone="purple" />}
                 title={formatDisplayName(name)}
                 subtitle={item.user.email}
                 meta={
@@ -160,7 +158,7 @@ const AgentsList: React.FC = () => {
                     <a
                       href={telHref}
                       onClick={(event) => event.stopPropagation()}
-                      className="pointer-events-auto relative z-10 inline-flex min-h-8 items-center rounded-full bg-app-soft px-2.5 py-0.5 text-[10px] font-semibold text-app-ink hover:bg-app-line/60"
+                      className="pointer-events-auto relative z-10 inline-flex min-h-8 items-center rounded-full bg-app-soft py-0.5 text-[10px] font-semibold text-app-ink hover:bg-app-line/60"
                     >
                       +91 {item.contact}
                     </a>

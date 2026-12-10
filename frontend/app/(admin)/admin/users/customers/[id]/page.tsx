@@ -23,7 +23,6 @@ import DeleteWithTransferDialog from "@/components/ui/deleteWithTransferDialog";
 import FormField from "@/components/ui/custom/FormField";
 import StockFlowSelect from "@/components/ui/custom/stockFlowSelect";
 import StatusBadge from "@/components/ui/custom/StatusBadge";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
@@ -245,11 +244,7 @@ export default function CustomerDetailPage() {
       </div>
 
       <div className="mb-5 flex items-center gap-3">
-        <StockflowAvatar
-          user={customer}
-          size="lg"
-          className="size-20 text-2xl"
-        />
+
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-bold text-app-ink">
             {customer.name}

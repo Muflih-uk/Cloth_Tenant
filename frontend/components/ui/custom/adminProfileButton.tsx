@@ -1,8 +1,8 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
+import { User } from "lucide-react";
 import { useRouter } from "next/navigation";
-import StockflowAvatar from "./stockflowAvatar";
 import { useSyncExternalStore } from "react";
 
 const AdminProfileButton: React.FC = () => {
@@ -38,9 +38,9 @@ const AdminProfileButton: React.FC = () => {
         type="button"
         onClick={() => router.push("/admin/profile")}
         aria-label="Open profile"
-        className="app-focus -m-1 flex size-12 items-center justify-center rounded-full p-1 transition-colors hover:bg-app-soft"
+        className="app-focus -m-1 bg-black flex size-12 items-center justify-center rounded-full p-1 transition-colors hover:bg-app-soft"
       >
-        <StockflowAvatar user={user} />
+        <User className="text-white"/>
       </button>
     </div>
   );

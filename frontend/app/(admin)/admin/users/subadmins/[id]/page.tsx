@@ -20,7 +20,6 @@ import { SkeletonCard } from "@/components/ui/app/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import FormField from "@/components/ui/custom/FormField";
 import { Modal } from "@/components/ui/custom/Modals";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import { Input } from "@/components/ui/input";
 import SubAdminPermissions, {
   EMPTY_FLAGS,
@@ -230,12 +229,7 @@ export default function SubAdminDetailPage() {
       </div>
 
       <div className="mb-5 flex items-center gap-3">
-        <StockflowAvatar
-          user={account}
-          tone="navy"
-          size="lg"
-          className="size-20 text-2xl"
-        />
+
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-bold text-app-ink">
             {account.display_name || account.username}

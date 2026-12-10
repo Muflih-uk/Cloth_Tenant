@@ -21,7 +21,6 @@ import EmptyState from "@/components/ui/EmptyState";
 import FormField from "@/components/ui/custom/FormField";
 import { Modal } from "@/components/ui/custom/Modals";
 import StockFlowSelect from "@/components/ui/custom/stockFlowSelect";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { adminApi } from "@/lib/api/admin";
@@ -264,12 +263,6 @@ export default function AdminDetailPage() {
       </div>
 
       <div className="mb-5 flex items-center gap-3">
-        <StockflowAvatar
-          user={admin}
-          tone="navy"
-          size="lg"
-          className="size-20 text-2xl"
-        />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-bold text-app-ink">
             {admin.display_name || admin.username}

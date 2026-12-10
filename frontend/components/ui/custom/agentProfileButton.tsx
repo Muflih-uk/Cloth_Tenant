@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import StockflowAvatar from "./stockflowAvatar";
 import { useAuth } from "@/context/AuthContext";
 
 const AgentProfileButton: React.FC = () => {
@@ -17,7 +16,6 @@ const AgentProfileButton: React.FC = () => {
         title="View profile"
         className="app-focus -m-1 flex size-12 items-center justify-center rounded-full p-1 transition-colors hover:bg-app-soft"
       >
-        <StockflowAvatar user={user} />
       </button>
     </div>
   );

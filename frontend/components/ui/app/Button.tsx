@@ -15,7 +15,7 @@ export interface AppButtonProps extends React.ComponentProps<"button"> {
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-brand-navy text-white hover:bg-brand-navy/90",
+  primary: "bg-black text-white hover:bg-black/90",
   secondary:
     "border border-app-line bg-app-card text-app-ink hover:bg-app-soft",
   destructive: "bg-brand-red text-white hover:bg-brand-red/90",

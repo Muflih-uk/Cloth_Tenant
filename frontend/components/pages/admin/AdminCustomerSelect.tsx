@@ -14,7 +14,6 @@ import Button from "@/components/ui/app/Button";
 import SearchInput from "@/components/ui/app/SearchInput";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonCard } from "@/components/ui/app/Skeleton";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 
 const PAGE_SIZE = 20;
 
@@ -144,7 +143,6 @@ export default function AdminCustomerSelect() {
             disabled={creating}
             className="app-focus app-card mb-4 flex w-full items-center gap-3 border-brand-navy/15 bg-brand-navy/5 p-4 text-left transition-all hover:border-brand-navy/30 active:scale-[0.99] disabled:opacity-60"
           >
-            <StockflowAvatar user={presetCustomer} />
             <div className="min-w-0 flex-1">
               <p className="text-[9px] font-semibold uppercase tracking-widest text-brand-navy/60">
                 Continue with
@@ -197,7 +195,6 @@ export default function AdminCustomerSelect() {
                 disabled={creating}
                 className="app-focus app-card group flex w-full items-center gap-3 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-brand-navy/20 active:translate-y-0 disabled:opacity-60"
               >
-                <StockflowAvatar user={customer} />
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-sm font-bold text-app-ink">
                     {customer.name}

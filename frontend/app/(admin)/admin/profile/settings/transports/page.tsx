@@ -54,7 +54,7 @@ export default function TransportsPage() {
           text="Add"
           icon={<Plus className="size-4" />}
           onClick={() => router.push(`${BASE}/new`)}
-          className="shrink-0 h-10 rounded-2xl font-bold text-xs shadow-lg shadow-primary/20 ring-1 ring-primary/10"
+          className="shrink-0 h-10 rounded-2xl font-bold text-xs shadow-lg shadow-black/20 ring-1 ring-primary/10"
         />
       }
     >
@@ -74,7 +74,7 @@ export default function TransportsPage() {
               className="flex items-center gap-3 px-3 py-3 sm:px-4"
             >
               <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <Truck size={15} className="text-primary" />
+                <Truck size={15} className="text-black" />
               </div>
 
               <div className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ export default function TransportsPage() {
                 type="button"
                 onClick={() => router.push(`${BASE}/${transport.id}/edit`)}
                 aria-label={`Edit ${transport.name}`}
-                className="p-2 rounded-xl text-gray-400 transition-colors hover:bg-gray-100 hover:text-primary"
+                className="p-2 rounded-xl text-gray-400 transition-colors hover:bg-gray-100 hover:text-black"
               >
                 <Pencil size={16} />
               </button>

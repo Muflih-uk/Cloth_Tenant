@@ -94,7 +94,7 @@ export default function ForgotPassword() {
         ) : (
           <>
             <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-semibold text-[var(--color-heading)]">
+              <h2 className="text-lg font-semibold text-black">
                 Forgot your password?
               </h2>
               <p className="text-sm text-[var(--color-text)]">

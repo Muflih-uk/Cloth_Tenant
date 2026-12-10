@@ -2,7 +2,6 @@
 
 import Card from "@/components/ui/app/Card";
 import StatusBadge from "@/components/ui/custom/StatusBadge";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import { DetailList, DetailRow } from "@/components/ui/app/DetailList";
 import type { SimpleAgent, SimpleCustomer } from "@/types/order";
 
@@ -35,10 +34,6 @@ function PartyCard({
   return (
     <div className="rounded-control border border-app-line/60 bg-app-soft/50 p-3">
       <div className="flex items-center gap-3">
-        <StockflowAvatar
-          user={{ id: 0, name, contact: contact ?? "", address: "", gst: "" }}
-          tone={tone}
-        />
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-app-muted">
             {label}

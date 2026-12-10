@@ -220,7 +220,7 @@ export default function BrandDetailPage() {
                             className="w-full h-full object-cover"
                         />
                     ) : (
-                        <Store size={40} className="text-primary" />
+                        <Store size={40} className="text-black" />
                     )}
                     {isEditing && (
                         <button

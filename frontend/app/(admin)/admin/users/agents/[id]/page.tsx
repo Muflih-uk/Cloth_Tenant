@@ -21,7 +21,6 @@ import EmptyState from "@/components/ui/EmptyState";
 import DeleteWithTransferDialog from "@/components/ui/deleteWithTransferDialog";
 import FormField from "@/components/ui/custom/FormField";
 import { Modal } from "@/components/ui/custom/Modals";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import TransferCopyItemsDialog from "@/components/ui/transferItemsDialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -372,12 +371,6 @@ export default function AgentDetailPage() {
       </div>
 
       <div className="mb-5 flex items-center gap-3">
-        <StockflowAvatar
-          user={agent.user}
-          tone="purple"
-          size="lg"
-          className="size-20 text-2xl"
-        />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-bold text-app-ink">
             {agent.user.display_name || agent.user.username}
@@ -415,7 +408,7 @@ export default function AgentDetailPage() {
           </PopoverTrigger>
           <PopoverContent
             align="end"
-            className="w-52 rounded-card border border-app-line bg-app-card p-1.5 shadow-float"
+            className="w-52 rounded-card bg-white border border-app-line p-1.5 shadow-float"
           >
             <div className="flex flex-col gap-0.5">
               <button

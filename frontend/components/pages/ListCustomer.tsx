@@ -10,7 +10,6 @@ import { extractErrorMessage } from "@/lib/orderFlow";
 import { toastError } from "@/lib/toast";
 import Pagination from "../ui/Pagination";
 import { PaginatedResponse } from "@/types/global";
-import StockflowAvatar from "../ui/custom/stockflowAvatar";
 import SearchInput from "../ui/app/SearchInput";
 import EmptyState from "../ui/EmptyState";
 import { SkeletonCard } from "../ui/app/Skeleton";
@@ -209,7 +208,6 @@ const ListCustomer: React.FC = () => {
               key={customer.id}
               className="app-focus app-card group flex w-full items-center gap-3 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-brand-navy/20 active:translate-y-0"
             >
-              <StockflowAvatar user={customer} />
 
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold text-app-ink">

@@ -8,7 +8,6 @@ import Button from "@/components/ui/app/Button";
 import ListRow from "@/components/ui/app/ListRow";
 import SearchInput from "@/components/ui/app/SearchInput";
 import { SkeletonRow } from "@/components/ui/app/Skeleton";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { adminApi } from "@/lib/api/admin";
@@ -139,7 +138,6 @@ const AdminsList: React.FC = () => {
             <ListRow
               key={item.id}
               href={`/admin/users/admins/${item.id}/`}
-              leading={<StockflowAvatar user={item} tone="navy" />}
               title={formatDisplayName(item.display_name || item.username)}
               subtitle={item.email}
             />

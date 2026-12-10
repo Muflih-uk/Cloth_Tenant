@@ -10,7 +10,7 @@
     --app-subtle: #9ca3af;
     --app-line: #e5e7eb;
     --app-soft: color-mix(in srgb, var(--app-navy) 4%, var(--app-card));
-    --app-navy: #0b2b61;
+    --app-navy: #000000;
     --app-blue: #3b82f6;
     --app-red: #e60023;
     --app-purple: #a855f7;

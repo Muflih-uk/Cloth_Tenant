@@ -8,7 +8,6 @@ import Button from "@/components/ui/app/Button";
 import ListRow from "@/components/ui/app/ListRow";
 import SearchInput from "@/components/ui/app/SearchInput";
 import { SkeletonRow } from "@/components/ui/app/Skeleton";
-import StockflowAvatar from "@/components/ui/custom/stockflowAvatar";
 import EmptyState from "@/components/ui/EmptyState";
 import { subAdminApi } from "@/lib/api/admin";
 import { formatDisplayName } from "@/lib/displayName";
@@ -135,7 +134,6 @@ export default function SubAdminsList() {
             <ListRow
               key={row.id}
               href={`/admin/users/subadmins/${row.id}/`}
-              leading={<StockflowAvatar user={row} tone="navy" />}
               title={formatDisplayName(row.display_name || row.username)}
               subtitle={row.is_active ? row.email : `${row.email} · Inactive`}
             />
