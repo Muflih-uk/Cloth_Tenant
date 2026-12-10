@@ -99,10 +99,12 @@ export function fabricToFormData(data: FabricRequest): FormData {
     (variant.rolls ?? []).forEach((roll, rollIndex) => {
       formData.append(`variants[${index}]rolls[${rollIndex}][meters]`, roll.meters);
     });
-    formData.append(
-      `variants[${index}]base_opening`,
-      String(variant.base_opening ?? 0),
-    );
+    if (variant.base_opening !== undefined) {
+      formData.append(
+        `variants[${index}]base_opening`,
+        String(variant.base_opening ?? 0),
+      );
+    }
   });
 
   return formData;

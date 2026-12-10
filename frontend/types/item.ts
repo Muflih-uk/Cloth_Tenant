@@ -280,7 +280,6 @@ export interface EditableVariant {
   backendId: number;
   localId: string;
   baseOpening: string;
-  initialBaseOpening?: string;
   stockMeters: string;
   availableMeters?: string;
   untrackedStockMeters?: string;

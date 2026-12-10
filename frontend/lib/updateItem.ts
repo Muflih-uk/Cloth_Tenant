@@ -5,12 +5,11 @@ import { fabricToFormData } from "./form-utils";
 /**
  * Build the update payload for a fabric.
  *
- * Three rules the API relies on, all easy to get wrong:
+ * The API relies on these payload rules:
  *  - Every colour has to be sent, because the API treats a colour missing from
  *    the payload as deleted.
- *  - The editable metre field is the opening order-stock base for every colour.
- *    Physical on-hand stock remains owned by the roll endpoints or manual
- *    packing, and is never submitted from this form.
+ *  - Only new colours include an opening balance. Existing balances are
+ *    saved separately through the stock adjustment dialog.
  */
 export function buildFabricUpdatePayload(
   common: {
@@ -40,7 +39,9 @@ export function buildFabricUpdatePayload(
         ...(variant.backendId > 0 && !variant.imageUrl && !variant.newImage
           ? { remove_image: true }
           : {}),
-        base_opening: variant.baseOpening || "0",
+        ...(variant.backendId <= 0
+          ? { base_opening: variant.baseOpening || "0" }
+          : {}),
       };
     }),
   };

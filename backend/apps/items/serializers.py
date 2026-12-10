@@ -119,7 +119,7 @@ class FabricVariantSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        instance.save()
+        instance.save(update_fields=validated_data.keys())
         touch_catalog(instance.fabric)
         return instance
 
@@ -355,6 +355,7 @@ class CreateFabricSerializer(serializers.Serializer):
                 raise serializers.ValidationError({"rolls": [str(exc)]})
         if image_file:
             self._save_variant_image(variant, image_file)
+            variant.save(update_fields=["image"])
         sync_out_of_stock(fabric)
         return variant
 
@@ -383,7 +384,7 @@ class CreateFabricSerializer(serializers.Serializer):
         if variant.image:
             variant.image.delete(save=False)
 
-        variant.image.save(file_name, ContentFile(buffer.getvalue()), save=True)
+        variant.image.save(file_name, ContentFile(buffer.getvalue()), save=False)
 
     def update(self, instance, validated_data):
         variants_data = validated_data.pop("variants", [])
@@ -409,12 +410,15 @@ class CreateFabricSerializer(serializers.Serializer):
 
             if variant_id and variant_id in existing:
                 variant = existing.pop(variant_id)
+                updated_fields = []
 
                 if "display_order" in variant_data:
                     variant.display_order = variant_data.get("display_order") or None
+                    updated_fields.append("display_order")
 
                 if "base_opening" in variant_data:
                     variant.base_opening = variant_data["base_opening"] or 0
+                    updated_fields.append("base_opening")
 
                 if remove_image and variant.image:
                     variant.image.delete(save=False)
@@ -423,7 +427,9 @@ class CreateFabricSerializer(serializers.Serializer):
                 image_file = variant_data.get("image")
                 if image_file:
                     self._save_variant_image(variant, image_file)
-                variant.save()
+                if remove_image or image_file:
+                    updated_fields.append("image")
+                variant.save(update_fields=updated_fields)
             else:
                 self._create_variant(instance, dict(variant_data))
 

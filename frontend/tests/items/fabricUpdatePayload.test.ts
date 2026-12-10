@@ -30,9 +30,9 @@ const fresh = (over: Partial<EditableVariant> = {}): EditableVariant => ({
 const common = { name: "Cotton Lawn", description: "Light", price_per_meter: "180.00" };
 
 describe("buildFabricUpdatePayload", () => {
-  it("sends the opening order-stock base for an existing colour", () => {
+  it("omits a separately saved opening balance for an existing colour", () => {
     const payload = buildFabricUpdatePayload(common, [existing()]);
-    expect(payload.variants[0].base_opening).toBe("120.5");
+    expect(payload.variants[0]).not.toHaveProperty("base_opening");
   });
 
   it("sends opening stock for a colour that does not exist yet", () => {

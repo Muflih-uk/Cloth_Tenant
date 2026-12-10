@@ -948,6 +948,41 @@ class FabricVariantWriteTests(FabricTestBase):
         self.assertEqual(self.variant1.base_opening, Decimal("4200.000"))
         self.assertEqual(self.variant1.stock_meters, Decimal("3000.000"))
 
+    def test_adjusted_balance_survives_reopen_and_fabric_edit(self):
+        self.make_line(self.make_order(self.customer1), 60)
+        self.auth()
+        response = self.client.patch(
+            f"/api/items/variants/{self.variant1.pk}/",
+            {"base_opening": "125.125"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["base_opening"], "125.125")
+        self.assertEqual(response.data["available_meters"], "65.125")
+
+        fabric_url = f"/api/items/{self.fabric.pk}/"
+        reopened = self.client.get(fabric_url)
+        self.assertEqual(reopened.status_code, status.HTTP_200_OK)
+        variant = next(v for v in reopened.data["variants"] if v["id"] == self.variant1.pk)
+        self.assertEqual(variant["available_meters"], "65.125")
+
+        response = self.client.put(
+            fabric_url,
+            {
+                "name": self.fabric.name,
+                "price_per_meter": "9.00",
+                "variants[0]id": self.variant1.pk,
+                "variants[0]display_order": "Natural edited",
+                "variants[1]id": self.variant2.pk,
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.variant1.refresh_from_db()
+        self.assertEqual(self.variant1.display_order, "Natural edited")
+        self.assertEqual(self.variant1.base_opening, Decimal("125.125"))
+        self.assertEqual(self.variant1.stock_meters, Decimal("3000.000"))
+
     def test_negative_stock_rejected(self):
         self.auth()
         resp = self.client.patch(

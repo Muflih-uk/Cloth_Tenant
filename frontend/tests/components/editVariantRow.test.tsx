@@ -1,5 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { api } from "@/lib/api/axios";
 import userEvent from "@testing-library/user-event";
 import EditVariantRow from "@/app/(admin)/admin/items/edit/[id]/editVariantRow";
 import type { EditableVariant } from "@/types/item";
@@ -12,7 +14,6 @@ const existing = (over: Partial<EditableVariant> = {}): EditableVariant => ({
   backendId: 7,
   localId: "a",
   baseOpening: "100.000",
-  initialBaseOpening: "100.000",
   stockMeters: "100.000",
   displayOrder: "Natural",
   imageUrl: null,
@@ -25,6 +26,25 @@ const existing = (over: Partial<EditableVariant> = {}): EditableVariant => ({
 });
 
 const noop = () => {};
+
+afterEach(() => vi.restoreAllMocks());
+
+function EditableRow({ isNew = false }: { isNew?: boolean }) {
+  const [variant, setVariant] = useState(() =>
+    isNew ? existing({ backendId: -1, baseOpening: "0" }) : existing(),
+  );
+  return (
+    <EditVariantRow
+      variant={variant}
+      index={0}
+      isOnly
+      isNew={isNew}
+      onChange={(patch) => setVariant((previous) => ({ ...previous, ...patch }))}
+      onDelete={noop}
+      onPickImage={noop}
+    />
+  );
+}
 
 function renderRow(
   variant: EditableVariant,
@@ -50,8 +70,6 @@ describe("EditVariantRow stock figures", () => {
   it("shows order, physical and active-roll figures on the card", () => {
     renderRow(
       existing({
-        baseOpening: "200.000",
-        initialBaseOpening: "100.000",
         availableMeters: "40.000",
         stockMeters: "100.000",
         isRollTracked: true,
@@ -61,7 +79,7 @@ describe("EditVariantRow stock figures", () => {
     );
 
     expect(screen.getByText("Available to order")).toBeTruthy();
-    expect(screen.getByText("140 m")).toBeTruthy();
+    expect(screen.getByText("40 m")).toBeTruthy();
     expect(screen.getByText("Physical stock")).toBeTruthy();
     expect(screen.getAllByText("100 m").length).toBeGreaterThan(0);
     expect(screen.getByText("Active rolls")).toBeTruthy();
@@ -73,7 +91,6 @@ describe("EditVariantRow stock figures", () => {
     renderRow(
       existing({
         baseOpening: "1000",
-        initialBaseOpening: "1000",
         availableMeters: "1000",
         stockMeters: "800",
         isRollTracked: false,
@@ -105,36 +122,74 @@ describe("EditVariantRow stock figures", () => {
     expect(panel.closest(".rounded-card.border")).not.toBeNull();
   });
 
-  it("changes the opening base through the stock adjustment dialog", async () => {
+  it("saves an existing colour and shows the availability returned by the API", async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(
-      <EditVariantRow
-        variant={existing()}
-        index={0}
-        isOnly
-        isNew={false}
-        onChange={onChange}
-        onDelete={noop}
-        onPickImage={noop}
-      />,
-    );
+    const save = Promise.withResolvers<{ data: { base_opening: string; available_meters: string } }>();
+    const patch = vi.spyOn(api, "patch").mockReturnValue(save.promise);
+    render(<EditableRow />);
 
     await user.click(screen.getByRole("button", { name: /adjust stock/i }));
-
-    const input = screen.getByLabelText(
-      "Opening order-stock base in metres",
-    ) as HTMLInputElement;
+    const input = screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres");
     expect(input.value).toBe("100.000");
 
     await user.clear(input);
-    await user.type(input, "125");
+    await user.type(input, "125.125");
     await user.click(screen.getByRole("button", { name: /save adjustment/i }));
+    expect(patch).toHaveBeenCalledWith("/api/items/variants/7/", { base_opening: "125.125" });
+    const savingButton = screen.getByRole<HTMLButtonElement>("button", { name: /saving/i });
+    expect(savingButton.disabled).toBe(true);
+    await user.click(savingButton);
+    expect(patch).toHaveBeenCalledTimes(1);
 
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ baseOpening: "125" }),
-    );
+    save.resolve({ data: { base_opening: "125.125", available_meters: "65.125" } });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("65.125 m")).toBeTruthy();
+    expect(screen.getByText("100 m")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /adjust stock/i }));
+    expect(screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres").value)
+      .toBe("125.125");
+  });
+
+  it("keeps a failed adjustment open and lets the user retry a zero balance", async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(api, "patch")
+      .mockRejectedValueOnce(new Error("Connection lost"))
+      .mockResolvedValueOnce({ data: { base_opening: "0.000", available_meters: "-60.000" } });
+    render(<EditableRow />);
+
+    await user.click(screen.getByRole("button", { name: /adjust stock/i }));
+    const input = screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres");
+    await user.clear(input);
+    await user.type(input, "0.0001");
+    const save = screen.getByRole("button", { name: /save adjustment/i });
+    await user.click(save);
+    expect((await screen.findByRole("alert")).textContent).toContain("up to three decimal places");
+    expect(patch).not.toHaveBeenCalled();
+
+    await user.clear(input);
+    await user.type(input, "0");
+    await user.click(save);
+    expect((await screen.findByRole("alert")).textContent).toContain("Connection lost");
+    expect(input.value).toBe("0");
+    await user.click(save);
+    expect(patch).toHaveBeenLastCalledWith("/api/items/variants/7/", { base_opening: "0" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("-60 m")).toBeTruthy();
+  });
+
+  it("applies an opening balance locally for a new colour", async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(api, "patch");
+    render(<EditableRow isNew />);
+
+    await user.click(screen.getByRole("button", { name: /adjust stock/i }));
+    const input = screen.getByLabelText("Opening order-stock base in metres");
+    await user.clear(input);
+    await user.type(input, "125");
+    await user.click(screen.getByRole("button", { name: /apply adjustment/i }));
+    expect(patch).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByText("125 m")).toHaveLength(2);
   });
 
   it("opens Receive Rolls from the card", async () => {

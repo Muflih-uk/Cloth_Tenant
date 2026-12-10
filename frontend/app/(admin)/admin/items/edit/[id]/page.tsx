@@ -100,7 +100,6 @@ export default function FabricEditPage() {
             // The opening order-stock base is edited; physical stock is shown
             // separately and remains owned by rolls or packing.
             baseOpening: variant.base_opening ?? variant.stock_meters,
-            initialBaseOpening: variant.base_opening ?? variant.stock_meters,
             stockMeters: variant.stock_meters,
             availableMeters: variant.available_meters,
             untrackedStockMeters: variant.untracked_stock_meters,
@@ -121,9 +120,9 @@ export default function FabricEditPage() {
 
   // ── Variant helpers ───────────────────────────────────────────────────────
 
-  const updateVariant = (localId: string, updated: EditableVariant) =>
+  const updateVariant = (localId: string, updated: Partial<EditableVariant>) =>
     setVariants((prev) =>
-      prev.map((v) => (v.localId === localId ? updated : v)),
+      prev.map((v) => (v.localId === localId ? { ...v, ...updated } : v)),
     );
 
   const deleteVariant = (localId: string) =>
@@ -136,7 +135,6 @@ export default function FabricEditPage() {
         backendId: nextTempId.current--,
         localId: uid(),
         baseOpening: "0",
-        initialBaseOpening: "0",
         stockMeters: "0",
         displayOrder: nextColorNumber(prev),
         imageUrl: null,

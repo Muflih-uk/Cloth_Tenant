@@ -98,6 +98,6 @@ describe('fabric edit upload', () => {
     expect(sent.get('variants[1]remove_image')).toBe('true')
     expect(sent.get('variants[1]display_order')).toBe('White')
     expect(sent.get('variants[2]remove_image')).toBe('true')
-    expect(sent.get('variants[0]base_opening')).toBe('0')
+    expect(sent.has('variants[0]base_opening')).toBe(false)
   })
 })

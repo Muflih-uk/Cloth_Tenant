@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import Button from "@/components/ui/app/Button";
 import { ImagePreview } from "@/components/pages/ImagePreview";
 import { colorLabel } from "@/lib/color-number";
+import { fabricApi } from "@/lib/api/item";
 import { toMeters, type EditableVariant } from "@/types/item";
 import StockAdjustmentDialog from "./stockAdjustmentDialog";
 
@@ -14,7 +15,7 @@ interface Props {
   index: number;
   isOnly: boolean;
   isNew: boolean;
-  onChange: (updated: EditableVariant) => void;
+  onChange: (updated: Partial<EditableVariant>) => void;
   onDelete: () => void;
   onPickImage: () => void;
   onRequestReceive?: () => void;
@@ -38,15 +39,24 @@ export default function EditVariantRow({
   const set = <K extends keyof EditableVariant>(
     key: K,
     val: EditableVariant[K],
-  ) => onChange({ ...variant, [key]: val });
+  ) => onChange({ [key]: val });
+
+  const saveOpeningStock = async (value: string) => {
+    if (isNew) {
+      set("baseOpening", value);
+      return;
+    }
+    const saved = await fabricApi.setVariantOpeningStock(variant.backendId, value);
+    onChange({
+      baseOpening: saved.base_opening,
+      availableMeters: saved.available_meters,
+    });
+  };
 
   const imageSrc = variant.imagePreview ?? variant.imageUrl;
   const label = colorLabel(variant.displayOrder, index);
   const rollTracked = !isNew && variant.isRollTracked === true;
-  const available =
-    toMeters(variant.availableMeters ?? variant.baseOpening) +
-    toMeters(variant.baseOpening) -
-    toMeters(variant.initialBaseOpening ?? variant.baseOpening);
+  const available = toMeters(variant.availableMeters ?? variant.baseOpening);
   const physicalStock =
     isNew && !rollTracked ? variant.baseOpening : variant.stockMeters;
   const activeRolls =
@@ -88,7 +98,6 @@ export default function EditVariantRow({
                 type="button"
                 onClick={() =>
                   onChange({
-                    ...variant,
                     imageUrl: null,
                     imagePreview: null,
                     newImage: null,
@@ -193,8 +202,9 @@ export default function EditVariantRow({
         <StockAdjustmentDialog
           current={variant.baseOpening}
           label={label}
+          isNew={isNew}
           onClose={() => setAdjustingStock(false)}
-          onSave={(value) => set("baseOpening", value)}
+          onSave={saveOpeningStock}
         />
       )}
     </div>

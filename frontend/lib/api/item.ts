@@ -106,11 +106,12 @@ export const fabricApi = {
     setVariantOpeningStock(
         variantId: number,
         baseOpening: string,
-    ): Promise<FabricVariant> {
+    ) {
         return api
-            .patch<FabricVariant>(`/api/items/variants/${variantId}/`, {
-                base_opening: baseOpening,
-            })
+            .patch<Required<Pick<FabricVariant, "base_opening" | "available_meters">>>(
+                `/api/items/variants/${variantId}/`,
+                { base_opening: baseOpening },
+            )
             .then((r) => {
                 invalidateCached("items");
                 return r.data;
