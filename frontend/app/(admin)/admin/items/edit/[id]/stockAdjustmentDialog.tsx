@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import Button from "@/components/ui/app/Button";
 import { formatApiError } from "@/lib/toast";
-import { formatMeters, roundMetres, toMeters } from "@/types/item";
+import { formatMeters, toMeters } from "@/types/item";
 
 interface Props {
   current: string;
@@ -22,12 +22,12 @@ export default function StockAdjustmentDialog({
   onClose,
   onSave,
 }: Props) {
-  const [value, setValue] = useState(current);
+  const [value, setValue] = useState(toMeters(current) >= 0 ? current : "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const valid = /^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(value);
-  const delta = roundMetres(toMeters(value) - toMeters(current));
+  const inputLabel = isNew ? "Opening order-stock base" : "New available-to-order quantity";
 
   const handleSave = async () => {
     if (!valid) {
@@ -81,9 +81,14 @@ export default function StockAdjustmentDialog({
         <div className="h-px bg-app-line" />
 
         <div className="space-y-4 px-5 py-5">
+          {!isNew && (
+            <p className="text-xs font-medium text-app-muted">
+              Currently available to order: {formatMeters(current)} m
+            </p>
+          )}
           <label className="block space-y-1.5">
             <span className="text-[10px] font-semibold uppercase tracking-widest text-app-subtle">
-              Opening order-stock base
+              {inputLabel}
             </span>
             <div className="flex items-center gap-2">
               <Input
@@ -100,22 +105,15 @@ export default function StockAdjustmentDialog({
                 onFocus={(event) => event.target.select()}
                 autoFocus
                 className="font-bold"
-                aria-label="Opening order-stock base in metres"
+                aria-label={`${inputLabel} in metres`}
               />
               <span className="text-xs font-semibold text-app-muted">m</span>
             </div>
           </label>
 
-          <div className="rounded-control bg-app-soft px-3 py-2.5 text-[11px] leading-relaxed text-app-muted">
-            Existing orders are deducted from this balance to calculate
-            available-to-order stock.
-            {isNew && " Save Changes creates the colour with this opening balance."}
-          </div>
-
-          {value.trim() !== "" && valid && delta !== 0 && (
-            <p className="text-xs font-semibold text-app-muted">
-              Order stock {delta > 0 ? "+" : ""}
-              {formatMeters(delta)} m
+          {isNew && (
+            <p className="text-xs text-app-muted">
+              Save Changes creates the colour with this opening balance.
             </p>
           )}
 

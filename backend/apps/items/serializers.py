@@ -124,6 +124,12 @@ class FabricVariantSerializer(serializers.ModelSerializer):
         return instance
 
 
+class SetOrderStockSerializer(serializers.Serializer):
+    available_meters = serializers.DecimalField(
+        max_digits=14, decimal_places=3, min_value=ZERO
+    )
+
+
 class FabricSerializer(serializers.ModelSerializer):
     """A cloth quality, priced per metre, with its colour variants."""
 

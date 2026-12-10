@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import F, Prefetch, Sum, ProtectedError
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiTypes, extend_schema
@@ -45,6 +46,7 @@ from .serializers import (
     FabricVariantSerializer,
     RollAdjustSerializer,
     RollHistoryEntrySerializer,
+    SetOrderStockSerializer,
     UpdateFabricSerializer,
 )
 from .services import delete_fabric_keep_history
@@ -613,9 +615,12 @@ class FabricVariantViewSet(ModelViewSet):
     serializer_class = FabricVariantSerializer
 
     def get_queryset(self):
-        return FabricVariant.objects.select_related("fabric").prefetch_related(
+        queryset = FabricVariant.objects.select_related("fabric").prefetch_related(
             "rolls"
         ).filter(fabric__is_deleted=False)
+        if self.action == "set_order_stock":
+            queryset = queryset.select_for_update(of=("self",))
+        return queryset
 
     def get_permissions(self):
         if self.action == "destroy":
@@ -625,6 +630,27 @@ class FabricVariantViewSet(ModelViewSet):
                 return [CanViewItems()]
             return [CanEditItems()]
         return [CanViewItems()]
+
+    @extend_schema(request=SetOrderStockSerializer, responses=FabricVariantSerializer)
+    @action(detail=True, methods=["patch"], url_path="order-stock")
+    @transaction.atomic
+    def set_order_stock(self, request, pk=None):
+        """Set metres available to order after current reservations."""
+        from apps.orders.stock import committed_demand_for_variant
+
+        target = SetOrderStockSerializer(data=request.data)
+        target.is_valid(raise_exception=True)
+        variant = self.get_object()
+        base_opening = (
+            target.validated_data["available_meters"]
+            + committed_demand_for_variant(variant)
+        )
+        serializer = self.get_serializer(
+            variant, data={"base_opening": base_opening}, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
 
     def destroy(self, request, *args, **kwargs):
         """Refuse to drop a colour that still has cloth on its rolls.

@@ -31,7 +31,9 @@ afterEach(() => vi.restoreAllMocks());
 
 function EditableRow({ isNew = false }: { isNew?: boolean }) {
   const [variant, setVariant] = useState(() =>
-    isNew ? existing({ backendId: -1, baseOpening: "0" }) : existing(),
+    isNew
+      ? existing({ backendId: -1, baseOpening: "0" })
+      : existing({ availableMeters: "-1.000", stockMeters: "110.000" }),
   );
   return (
     <EditVariantRow
@@ -122,43 +124,43 @@ describe("EditVariantRow stock figures", () => {
     expect(panel.closest(".rounded-card.border")).not.toBeNull();
   });
 
-  it("saves an existing colour and shows the availability returned by the API", async () => {
+  it("sets a colour with negative availability to the amount entered", async () => {
     const user = userEvent.setup();
     const save = Promise.withResolvers<{ data: { base_opening: string; available_meters: string } }>();
     const patch = vi.spyOn(api, "patch").mockReturnValue(save.promise);
     render(<EditableRow />);
 
     await user.click(screen.getByRole("button", { name: /adjust stock/i }));
-    const input = screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres");
-    expect(input.value).toBe("100.000");
+    const input = screen.getByLabelText<HTMLInputElement>("New available-to-order quantity in metres");
+    expect(screen.getByText("Currently available to order: -1 m")).toBeTruthy();
+    expect(input.value).toBe("");
 
-    await user.clear(input);
-    await user.type(input, "125.125");
+    await user.type(input, "100");
     await user.click(screen.getByRole("button", { name: /save adjustment/i }));
-    expect(patch).toHaveBeenCalledWith("/api/items/variants/7/", { base_opening: "125.125" });
+    expect(patch).toHaveBeenCalledWith("/api/items/variants/7/order-stock/", { available_meters: "100" });
     const savingButton = screen.getByRole<HTMLButtonElement>("button", { name: /saving/i });
     expect(savingButton.disabled).toBe(true);
     await user.click(savingButton);
     expect(patch).toHaveBeenCalledTimes(1);
 
-    save.resolve({ data: { base_opening: "125.125", available_meters: "65.125" } });
+    save.resolve({ data: { base_opening: "201.000", available_meters: "100.000" } });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("65.125 m")).toBeTruthy();
     expect(screen.getByText("100 m")).toBeTruthy();
+    expect(screen.getByText("110 m")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /adjust stock/i }));
-    expect(screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres").value)
-      .toBe("125.125");
+    expect(screen.getByLabelText<HTMLInputElement>("New available-to-order quantity in metres").value)
+      .toBe("100.000");
   });
 
   it("keeps a failed adjustment open and lets the user retry a zero balance", async () => {
     const user = userEvent.setup();
     const patch = vi.spyOn(api, "patch")
       .mockRejectedValueOnce(new Error("Connection lost"))
-      .mockResolvedValueOnce({ data: { base_opening: "0.000", available_meters: "-60.000" } });
+      .mockResolvedValueOnce({ data: { base_opening: "101.000", available_meters: "0.000" } });
     render(<EditableRow />);
 
     await user.click(screen.getByRole("button", { name: /adjust stock/i }));
-    const input = screen.getByLabelText<HTMLInputElement>("Opening order-stock base in metres");
+    const input = screen.getByLabelText<HTMLInputElement>("New available-to-order quantity in metres");
     await user.clear(input);
     await user.type(input, "0.0001");
     const save = screen.getByRole("button", { name: /save adjustment/i });
@@ -172,9 +174,9 @@ describe("EditVariantRow stock figures", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Connection lost");
     expect(input.value).toBe("0");
     await user.click(save);
-    expect(patch).toHaveBeenLastCalledWith("/api/items/variants/7/", { base_opening: "0" });
+    expect(patch).toHaveBeenLastCalledWith("/api/items/variants/7/order-stock/", { available_meters: "0" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("-60 m")).toBeTruthy();
+    expect(screen.getByText("0 m")).toBeTruthy();
   });
 
   it("applies an opening balance locally for a new colour", async () => {

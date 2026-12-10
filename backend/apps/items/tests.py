@@ -948,40 +948,90 @@ class FabricVariantWriteTests(FabricTestBase):
         self.assertEqual(self.variant1.base_opening, Decimal("4200.000"))
         self.assertEqual(self.variant1.stock_meters, Decimal("3000.000"))
 
-    def test_adjusted_balance_survives_reopen_and_fabric_edit(self):
-        self.make_line(self.make_order(self.customer1), 60)
+    def test_sets_available_stock_and_keeps_it_after_fabric_edit(self):
+        variant = self.variant2
+        variant.display_order = "2"
+        variant.base_opening = Decimal("100")
+        variant.stock_meters = Decimal("110")
+        variant.save(update_fields=["display_order", "base_opening", "stock_meters"])
+        roll = FabricRoll.objects.create(
+            variant=variant, roll_number="R-000001", original_meters=110,
+            remaining_meters=110,
+        )
+        line = self.make_line(self.make_order(self.customer1), 101, variant=variant)
+        self.assertEqual(variant.available_to_order, Decimal("-1"))
         self.auth()
         response = self.client.patch(
-            f"/api/items/variants/{self.variant1.pk}/",
-            {"base_opening": "125.125"},
+            f"/api/items/variants/{variant.pk}/order-stock/",
+            {"available_meters": "100"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        self.assertEqual(response.data["base_opening"], "125.125")
-        self.assertEqual(response.data["available_meters"], "65.125")
+        self.assertEqual(response.data["base_opening"], "201.000")
+        self.assertEqual(response.data["available_meters"], "100.000")
 
         fabric_url = f"/api/items/{self.fabric.pk}/"
         reopened = self.client.get(fabric_url)
         self.assertEqual(reopened.status_code, status.HTTP_200_OK)
-        variant = next(v for v in reopened.data["variants"] if v["id"] == self.variant1.pk)
-        self.assertEqual(variant["available_meters"], "65.125")
+        colour = next(v for v in reopened.data["variants"] if v["id"] == variant.pk)
+        self.assertEqual(colour["available_meters"], "100.000")
+        line.refresh_from_db()
+        roll.refresh_from_db()
+        self.assertEqual(line.ordered_quantity, Decimal("101"))
+        self.assertEqual(roll.remaining_meters, Decimal("110"))
 
         response = self.client.put(
             fabric_url,
             {
                 "name": self.fabric.name,
                 "price_per_meter": "9.00",
-                "variants[0]id": self.variant1.pk,
-                "variants[0]display_order": "Natural edited",
-                "variants[1]id": self.variant2.pk,
+                "variants[0]id": variant.pk,
+                "variants[0]display_order": "2 edited",
+                "variants[1]id": self.variant1.pk,
             },
             format="multipart",
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        self.variant1.refresh_from_db()
-        self.assertEqual(self.variant1.display_order, "Natural edited")
-        self.assertEqual(self.variant1.base_opening, Decimal("125.125"))
-        self.assertEqual(self.variant1.stock_meters, Decimal("3000.000"))
+        variant.refresh_from_db()
+        self.assertEqual(variant.display_order, "2 edited")
+        self.assertEqual(variant.available_to_order, Decimal("100"))
+        self.assertEqual(variant.stock_meters, Decimal("110"))
+
+    def test_sets_zero_and_decimal_availability(self):
+        self.make_line(self.make_order(self.customer1), "101.625")
+        self.auth()
+        url = f"/api/items/variants/{self.variant1.pk}/order-stock/"
+
+        for target, available, opening in (
+            ("0", "0.000", "101.625"),
+            ("25.125", "25.125", "126.750"),
+        ):
+            with self.subTest(target=target):
+                response = self.client.patch(url, {"available_meters": target}, format="json")
+                self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+                self.assertEqual(response.data["available_meters"], available)
+                self.assertEqual(response.data["base_opening"], opening)
+
+    def test_rejects_invalid_stock_targets_without_writing(self):
+        self.make_line(self.make_order(self.customer1), 101)
+        self.auth()
+        url = f"/api/items/variants/{self.variant1.pk}/order-stock/"
+
+        for target in ("-1", "1.0001", "99999999999.999"):
+            with self.subTest(target=target):
+                response = self.client.patch(url, {"available_meters": target}, format="json")
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.variant1.refresh_from_db()
+                self.assertEqual(self.variant1.base_opening, Decimal("3000"))
+
+    def test_agent_cannot_set_available_stock(self):
+        self.auth(self.agent_user)
+        response = self.client.patch(
+            f"/api/items/variants/{self.variant1.pk}/order-stock/",
+            {"available_meters": "100"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_negative_stock_rejected(self):
         self.auth()

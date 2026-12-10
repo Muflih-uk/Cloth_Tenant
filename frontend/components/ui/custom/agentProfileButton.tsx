@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { User } from "lucide-react";
+
 
 const AgentProfileButton: React.FC = () => {
   const router = useRouter();
@@ -14,8 +16,9 @@ const AgentProfileButton: React.FC = () => {
         onClick={() => router.push("/agent/profile")}
         aria-label="Open profile"
         title="View profile"
-        className="app-focus -m-1 flex size-12 items-center justify-center rounded-full p-1 transition-colors hover:bg-app-soft"
+        className="app-focus bg-black -m-1 flex size-12 items-center justify-center rounded-full p-1 transition-colors hover:bg-app-soft"
       >
+        <User className="text-white"/>
       </button>
     </div>
   );

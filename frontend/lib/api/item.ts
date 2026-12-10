@@ -102,15 +102,15 @@ export const fabricApi = {
         });
     },
 
-    /** Set the opening order-stock base without changing physical stock. */
-    setVariantOpeningStock(
+    /** Set the metres available to order after reservations. */
+    setVariantAvailableStock(
         variantId: number,
-        baseOpening: string,
+        availableMeters: string,
     ) {
         return api
             .patch<Required<Pick<FabricVariant, "base_opening" | "available_meters">>>(
-                `/api/items/variants/${variantId}/`,
-                { base_opening: baseOpening },
+                `/api/items/variants/${variantId}/order-stock/`,
+                { available_meters: availableMeters },
             )
             .then((r) => {
                 invalidateCached("items");

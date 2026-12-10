@@ -41,12 +41,12 @@ export default function EditVariantRow({
     val: EditableVariant[K],
   ) => onChange({ [key]: val });
 
-  const saveOpeningStock = async (value: string) => {
+  const saveOrderStock = async (value: string) => {
     if (isNew) {
       set("baseOpening", value);
       return;
     }
-    const saved = await fabricApi.setVariantOpeningStock(variant.backendId, value);
+    const saved = await fabricApi.setVariantAvailableStock(variant.backendId, value);
     onChange({
       baseOpening: saved.base_opening,
       availableMeters: saved.available_meters,
@@ -200,11 +200,11 @@ export default function EditVariantRow({
 
       {adjustingStock && (
         <StockAdjustmentDialog
-          current={variant.baseOpening}
+          current={variant.availableMeters ?? variant.baseOpening}
           label={label}
           isNew={isNew}
           onClose={() => setAdjustingStock(false)}
-          onSave={saveOpeningStock}
+          onSave={saveOrderStock}
         />
       )}
     </div>
